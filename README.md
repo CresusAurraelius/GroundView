@@ -18,6 +18,8 @@ The optional Serper search sends a visitor-supplied key directly to Serper and c
 
 ## Hosting
 
-This is a static site. GitHub Pages serves the repository root from the main branch. Edit index.html to update it. No build tools or account are required to run the app locally. Open index.html in a modern browser with an internet connection.
+This is a static site. Open `index.html` in a modern browser with an internet connection to test it locally. No build step is required.
+
+GitHub Pages publishes the root of the `gh-pages` branch. After committing and testing changes on `main`, run `git push origin main:gh-pages` to publish that version. Check [Actions](https://github.com/CresusAurraelius/GroundView/actions) for the deployment status.
 
 Leaflet 1.9.4 is bundled with its BSD license in index.html. Photos belong to their respective contributors and remain subject to each source’s terms and licenses.
