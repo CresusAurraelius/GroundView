@@ -876,13 +876,63 @@ input{font-size:16px}form{padding:13px}
 #ranchBox>.row{justify-content:flex-start}
 #ranchBox>.row strong{margin-right:auto}
 @media(max-width:700px){#ranchBox>.row label{width:100%;display:flex;justify-content:space-between;align-items:center}#ranchBox>.row select{width:65%}}
+#layerBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px}
+#layerBar button{border-color:transparent;background:#eef2ec;font-size:14px;font-weight:700;padding:7px 1px}
+#layerBar button:hover{border-color:var(--ink)}
+#layerBar small{display:block;color:inherit;font-size:11px;font-weight:500}
+#layerBar [aria-pressed=true]{background:var(--ink);color:#fff}
+#layerBar [aria-pressed=true] small{color:#cbe7d9}
+#imagery{background:#f2f6f1;border-block:1px solid var(--edge);padding:10px 12px;font-size:13px}
+.dateNav{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:6px}
+#imagery select,#imagery input[type=date],#imagery button{padding:5px 7px;height:35px;font-weight:600;margin:0}
+#imagery .dateNav button{font:24px/1 system-ui;padding:0 0 4px}
+#imagery button:disabled{cursor:default;opacity:.38}
+#displayOptions{justify-content:space-between;gap:6px;margin:7px 0}
+#pass{max-width:50%}
+#mapBox input[type=checkbox]{margin:0 3px 0 0;vertical-align:-3px;accent-color:var(--ink);width:16px;height:16px}
+#capture,#snowKey{line-height:1.4}
+#snowKey i{display:inline-block;background:#45dce6;width:10px;height:10px;border:1px solid #16989f}
+#mapTools{padding:7px 10px}
+#mapBox:not(.expanded) #map{height:clamp(340px,calc(100dvh - 214px),700px)}
+#mapBox.fresh:not(.expanded) #map{height:clamp(320px,calc(100dvh - 366px),640px)}
+#mapBox.fresh #map{background:repeating-linear-gradient(45deg,#dae4de,#dae4de 5px,#e4ebe7 5px,#e4ebe7 10px)}
+#map.noMarks .leaflet-marker-pane,#map.noMarks .leaflet-overlay-pane{display:none}
+#mapBox.fresh #mapCaption{display:none}
+#weather{border:1px solid var(--edge);border-radius:10px;background:white;margin:12px 0;padding:10px 14px;font-size:14px}
+#weather summary{cursor:pointer;font-weight:650}
+#wxData{overflow:auto;margin:10px 0 4px}
+#wxData table{font-size:13px;min-width:660px;width:100%;text-align:center;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#wxData th,#wxData td{padding:5px;border-bottom:1px solid #e5ebe7}
+#wxData th:first-child{position:sticky;left:0;background:white;text-align:left}
+#wxData .forecast{background:#eef4f2}
+#wxData .today{border-left:2px solid var(--ink)}
+#wxData .thaw{background:#ffebd5;color:#813015;font-weight:700}
+@media(max-width:790px){
+ #mapBox:not(.expanded) #map,#mapBox.fresh:not(.expanded) #map{height:clamp(325px,51dvh,520px)}
+ #mapTools #fit{margin-left:auto}
+}
+@media(max-width:500px){
+ #layerBar{padding:6px;gap:3px;grid-template-columns:1fr 1fr 1.1fr 1.32fr}
+ #layerBar button{font-size:13px}#layerBar small{font-size:10px}
+ #mapTools{padding:7px;gap:5px}#mapTools label{font-size:12px}
+ #mapTools button{padding:7px 5px}#expand{margin-left:0}
+ #imagery{padding:8px;font-size:12px}#imagery input[type=date]{font-size:14px}
+}
+@media(max-height:580px){
+ #mapBox.expanded #mapHelp,#mapBox.expanded #layerBar small{display:none}
+ #mapBox.expanded #imagery{padding:4px 8px}
+ #mapBox.expanded #displayOptions{margin:3px 0}
+ #mapBox.expanded #layerBar,#mapBox.expanded #mapTools{padding:3px 6px}
+}
+#mapBox.loadingImage #map::after{content:'Loading imagery…';position:absolute;top:12px;left:50%;transform:translateX(-50%);border-radius:20px;background:#183c36ef;color:#fff;font:600 12px system-ui;padding:6px 12px;z-index:750;pointer-events:none}
+@media(max-width:540px){#mapBox.fresh .leaflet-control-scale{margin-bottom:38px}}
 </style>
 <header>
 <svg viewBox="0 0 630 260" fill="none" stroke="#c8dcbb" aria-hidden="true">
 <defs><path id="ridge" d="M-10 230 Q120 230 150 160 T260 142 C340 156 315 40 390 60 S520 120 570 32 L655 -60"/></defs>
 <g id="lines"></g></svg>
 <div><div class="eyebrow">Field photos &nbsp; / &nbsp; Map + web search</div>
-<h1>Ground view</h1><p>Look for snow, wet rock and mud in photos from nearby outings.</p></div>
+<h1>Ground view</h1><p>Compare trail photos, recent satellite imagery and weather for signs of snow and mud.</p></div>
 </header>
 <main>
 <form id="search">
@@ -961,6 +1011,11 @@ input{font-size:16px}form{padding:13px}
 <p class="hint" id="status"></p>
 <p id="notice"></p>
 </section>
+<details id="weather">
+<summary>Freeze &amp; thaw, precipitation and snow · Past week + forecast</summary>
+<div id="wxData" role="region" aria-label="Daily model weather at search center" tabindex="0"></div>
+<p class="hint" id="wxNote"></p>
+</details>
 <div class="row" id="filters" hidden>
 <label>Source<select id="src"><option value="">Both sources</option><option>iNaturalist</option><option>GLOBE</option></select></label>
 <label>Elevation<select id="band"><option value="">Any elevation</option><option value="300">Within 300 ft of center</option><option value="500">Within 500 ft of center</option><option value="1000">Within 1,000 ft of center</option></select></label>
@@ -969,9 +1024,31 @@ input{font-size:16px}form{padding:13px}
 </div>
 <section id="workspace">
 <aside id="mapBox" aria-label="Observation map">
+<div id="layerBar" role="group" aria-label="Map imagery">
+<button id="topo" aria-pressed="true">Topo<small>USGS</small></button>
+<button id="sat" aria-pressed="false">Aerial<small>Undated</small></button>
+<button id="daily" aria-pressed="false">Daily<small>250–375 m</small></button>
+<button id="detail" aria-pressed="false">Sentinel-2<small>10 m · ~5 days</small></button>
+</div>
+<div id="imagery" hidden>
+<div class="dateNav">
+<button id="older" title="Older image" aria-label="Older image">‹</button>
+<input id="satDay" type="date" aria-label="NASA image date in UTC" required>
+<select id="scene" aria-label="Sentinel-2 acquisition in UTC and whole-scene cloud cover" hidden></select>
+<button id="newer" title="Newer image" aria-label="Newer image">›</button>
+</div>
+<div class="row" id="displayOptions">
+<select id="pass" aria-label="NASA satellite">
+<option value="auto">Auto satellite</option><option value="n21">NOAA-21</option><option value="n20">NOAA-20</option><option value="aqua">Aqua</option>
+</select>
+<button id="extend" hidden>Search 60 days</button>
+<label><input type="checkbox" id="snow">Snow colors</label>
+</div>
+<p id="capture" role="status"></p>
+<p id="snowKey" hidden><i></i> Snow and ice often appear cyan. Clouds can look similar.</p>
+</div>
 <div id="mapTools" class="row">
-<button id="topo" aria-pressed="true">Topo</button>
-<button id="sat" aria-pressed="false">Satellite</button>
+<label><input type="checkbox" id="markers" checked> Pins &amp; area</label>
 <button id="fit">Fit area</button>
 <button id="searchHere" title="Search around the current map center">Search here</button>
 <button id="expand" aria-label="Expand map" title="Expand map">⛶</button>
@@ -981,7 +1058,7 @@ input{font-size:16px}form{padding:13px}
 <strong id="mapStatus"></strong>
 <div id="tilesMsg" role="status"></div>
 <span id="mapCaption">Tap a pin to preview photos. Tap the map to choose a new center, or pan and use Search here.</span>
-<span id="satNote" hidden>Satellite imagery is a reference layer and may be years old.</span>
+<span id="satNote" hidden>Aerial is an undated reference layer and may be years old.</span>
 </div>
 </aside>
 <div id="feed"></div>
@@ -989,10 +1066,11 @@ input{font-size:16px}form{padding:13px}
 
 </div>
 <footer>
+<p><b>Satellite views.</b> Daily checks NASA GIBS mosaics at the search point, starting on the end date in UTC. Auto can fall back one day within the search range. Sentinel-2 lists up to 80 recent acquisitions over that point from Microsoft Planetary Computer. A pass roughly every five days can still leave weeks between clear views. Use Search here after panning to another area. Snow colors use infrared bands. Clouds, trees and canyon shadows can hide snow or resemble it. Neither layer can establish whether a shaded route is dry.</p>
 <p><b>Web &amp; social.</b> The Web &amp; social and AllTrails tabs use Photon to look up nearby place names around the search center. Search links open Google or Google Images. Results cover indexed public pages only. The map and elevation filters apply to mapped photos only. Preview images load from their providers. Public post embeds contact Instagram or Facebook when displayed. Embeds may be disabled or require sign-in.</p>
 <p><b>Reading the photos.</b> Dates are reported observation dates, which can differ from upload and camera dates. GLOBE uses UTC. A direction describes where the camera pointed. Slope aspect, shade and conditions on your route need separate confirmation. Missing photos leave conditions unknown.</p>
 <p><b>Coverage.</b> Up to 100 newest <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist</a> observations before filtering, excluding obscured points, plus up to 500 land cover and sky reports from the <a href="https://www.globe.gov/" target="_blank" rel="noopener">GLOBE Program</a> with photos. Multiple reports can come from a single outing. GLOBE tags reflect checked observations. Blank tags are inconclusive.</p>
-<p><b>Data and privacy.</b> Map tiles come from USGS and Esri and reveal the area you view. Searches send coordinates and dates to the two sources. The center and public observation coordinates go to <a href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">Open-Meteo</a> for approximate elevations from Copernicus DEM GLO-90. A 90 m grid can miss steep canyon relief. For a sensitive route, search around a nearby public landmark. Photos remain with their providers. Respect each photographer’s license. For personal, noncommercial use. Check weather, access and local reports before heading out.</p>
+<p><b>Data and privacy.</b> Map tiles come from USGS, Esri, NASA or Microsoft and reveal the area you view. Sentinel-2 sends your point and dates to Microsoft. Opening weather sends your search point to Open-Meteo. Searches send coordinates and dates to the two sources. The center and public observation coordinates go to <a href="https://open-meteo.com/en/docs/elevation-api" target="_blank" rel="noopener">Open-Meteo</a> for approximate elevations from Copernicus DEM GLO-90. A 90 m grid can miss steep canyon relief. For a sensitive route, search around a nearby public landmark. Photos remain with their providers. Respect each photographer’s license. For personal, noncommercial use. Check weather, access and local reports before heading out.</p>
 </footer>
 </main>
 <script>
@@ -1073,12 +1151,223 @@ const layers={
 let activeLayer,ring,visible=[],activeCard,accuracyRing;
 const pins=L.layerGroup().addTo(viewer),boundsLayer=L.layerGroup().addTo(viewer);
 L.control.scale({position:'bottomleft',maxWidth:85}).addTo(viewer);
+// Recent imagery is exclusive. Never show old aerial imagery through a missing tile.
+const pcRoot='https://planetarycomputer.microsoft.com/api/';
+const instruments={
+ n21:{name:'NOAA-21 VIIRS',layer:'VIIRS_NOAA21',start:'2023-02-10'},
+ n20:{name:'NOAA-20 VIIRS',layer:'VIIRS_NOAA20',start:'2018-01-05'},
+ aqua:{name:'Aqua MODIS',layer:'MODIS_Aqua',start:'2002-07-03'}
+};
+let freshMode='',imageRequest=0,scenes=null,sceneIndex=0,extended=false;
+const utcDay=()=>new Date().toISOString().slice(0,10);
+const endDay=()=>center.to<utcDay()?center.to:utcDay();
+function age(date){
+ const days=Math.round((Date.parse(utcDay())-Date.parse(date))/86400000);
+ return days===0?'today (UTC)':days===1?'1 day ago':days+' days ago'
+}
+function clearImagery(){
+ ++imageRequest;
+ if(activeLayer)activeLayer.remove();
+ activeLayer=null;
+ $('mapBox').classList.remove('loadingImage');
+ $('tilesMsg').textContent='';
+ $('capture').textContent='';
+}
+function layerUI(name){
+ const fresh=name==='daily'||name==='detail';
+ freshMode=fresh?name:'';
+ for(const b of $('layerBar').children)b.setAttribute('aria-pressed',String(b.id===name));
+ $('imagery').hidden=!fresh;
+ $('mapBox').classList.toggle('fresh',fresh);
+ $('satNote').hidden=name!=='sat';
+ $('satDay').hidden=$('pass').hidden=name!=='daily';
+ $('scene').hidden=name!=='detail';
+ $('snowKey').hidden=!$('snow').checked;
+ viewer.setMaxZoom(name==='daily'?12:name==='detail'?17:19);
+ viewer.invalidateSize({animate:false})
+}
+function resetImagery(q){
+ scenes=null;sceneIndex=0;extended=false;
+ $('satDay').min=q.from;$('satDay').max=endDay();$('satDay').value=endDay();
+ if(freshMode)renderImagery(true);
+ if($('weather').open)loadWeather(q);
+}
+function imageTiles(url,options){
+ const layer=L.tileLayer(url,{keepBuffer:1,updateWhenIdle:true,updateWhenZooming:false,...options});
+ activeLayer=layer;
+ layer.on('loading',()=>{if(layer===activeLayer)$('mapBox').classList.add('loadingImage')});
+ layer.on('load',()=>{if(layer===activeLayer)$('mapBox').classList.remove('loadingImage')});
+ layer.on('tileerror',()=>{
+  if(activeLayer===layer)$('tilesMsg').textContent='Some imagery failed to load. Select the layer again to retry or try a different date.'
+ });
+ layer.addTo(viewer)
+}
+function dateControls(){
+ const daily=freshMode==='daily',input=$('satDay');
+ $('older').disabled=daily?!input.value||input.value<=input.min:!scenes||sceneIndex>=scenes.length-1;
+ $('newer').disabled=daily?!input.value||input.value>=input.max:!scenes||sceneIndex===0;
+ $('extend').hidden=daily||extended||center.from<=shiftDay(endDay(),-59)||center.from>endDay();
+ $('extend').title='Search 60 days ending '+nice(endDay());
+}
+function stepImage(step){
+ if(freshMode==='daily')$('satDay').value=shiftDay($('satDay').value,step);
+ else sceneIndex-=step;
+ renderImagery()
+}
+$('older').onclick=()=>stepImage(-1);
+$('newer').onclick=()=>stepImage(1);
+$('scene').onchange=()=>{sceneIndex=$('scene').selectedIndex;renderImagery()};
+$('extend').onclick=()=>{extended=true;scenes=null;sceneIndex=0;renderImagery()};
+$('satDay').onchange=$('pass').onchange=$('snow').onchange=()=>renderImagery();
+$('markers').onchange=()=>{
+ viewer.closePopup();
+ $('map').classList.toggle('noMarks',!$('markers').checked)
+};
+for(const name of ['daily','detail'])$(name).onclick=()=>{
+ if(freshMode===name&&name==='detail'&&!scenes?.length)scenes=null;
+ const first=name==='daily'&&freshMode!==name;
+ clearImagery();layerUI(name);
+ if(first&&viewer.getZoom()>10)viewer.setZoom(9.75,{animate:false});
+ renderImagery(first&&$('satDay').value===endDay())
+};
+async function renderImagery(autoDate=false){
+ clearImagery();
+ const token=imageRequest;
+ $('snowKey').hidden=!$('snow').checked;
+ dateControls();
+ if(center.from>endDay()||Math.abs(center.lat)>85){
+  $('capture').textContent='Choose a non-future date range and a point between 85° S and 85° N.';
+  $('scene').replaceChildren();$('older').disabled=$('newer').disabled=true;return
+ }
+ try{
+  if(freshMode==='daily')await showDaily(token,autoDate);
+  else if(freshMode==='detail')await showScene(token);
+ }catch(err){
+  if(token!==imageRequest)return;
+  if(freshMode==='detail'&&!scenes) $('scene').replaceChildren(new Option('Scene list unavailable',''));
+  $('capture').textContent='Could not reach '+(freshMode==='daily'?'NASA GIBS':'Microsoft Planetary Computer')+'. Select the layer again to retry.';
+ }
+}
+function dailyURL(key,date){
+ const bands=$('snow').checked?(key==='aqua'?'Bands721':'BandsM11-I2-I1'):'TrueColor';
+ return 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'+instruments[key].layer+
+  '_CorrectedReflectance_'+bands+'/default/'+date+'/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpeg'
+}
+// GIBS also returns HTTP 200 for black, empty swaths. Check the search center.
+async function dailyCoverage(url){
+ const p=viewer.project([center.lat,center.lon],9).floor();
+ const tile=L.Util.template(url,{z:9,x:Math.floor(p.x/256)%512,y:Math.floor(p.y/256)});
+ const response=await fetch(tile,{credentials:'omit',signal:AbortSignal.timeout(8500)});
+ if(!response.ok)throw Error('NASA tile unavailable');
+ const img=await createImageBitmap(await response.blob());
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=3;
+ const ctx=canvas.getContext('2d');
+ ctx.drawImage(img,1-p.x%256,1-p.y%256);img.close();
+ const pixels=ctx.getImageData(0,0,3,3).data;
+ return pixels.some((value,i)=>i%4!==3&&value>10)
+}
+async function showDaily(token,autoDate){
+ const date=$('satDay').value,pass=$('pass').value;
+ if(!$('satDay').validity.valid){
+  $('capture').textContent='Choose a day between '+nice(center.from)+' and '+nice(endDay())+'.';return
+ }
+ const days=[date];
+ if(pass==='auto'&&autoDate&&date>center.from)days.push(shiftDay(date,-1));
+ let failed=false;
+ for(const d of days){
+  for(const key of pass==='auto'?Object.keys(instruments):[pass]){
+   const sat=instruments[key];
+   if(d<sat.start)continue;
+   $('capture').textContent='Checking '+sat.name+' coverage for '+nice(d)+'…';
+   const url=dailyURL(key,d);
+   let available=false;
+   try{available=await dailyCoverage(url)}catch{failed=true}
+   if(token!==imageRequest)return;
+   if(!available)continue;
+   $('satDay').value=d;dateControls();
+   $('capture').textContent=(date!==d?'Showing previous day · ':'')+sat.name+' · '+(key==='aqua'?'250':'375')+
+    ' m · '+age(d)+'. Black gaps have no imagery.';
+   imageTiles(url,{maxNativeZoom:9,maxZoom:12,crossOrigin:'anonymous',attribution:'<a href="https://worldview.earthdata.nasa.gov/" target="_blank" rel="noopener">NASA EOSDIS GIBS</a>'});
+   return
+  }
+ }
+ if(failed)throw Error('Coverage check failed');
+ $('capture').textContent='No coverage at the search point for '+days.map(nice).join(' or ')+'. Try an older date or another satellite.'
+}
+function sceneLabel(item){
+ const props=item.properties,stamp=props.datetime,c=props['eo:cloud_cover'];
+ const clouds=Number.isFinite(c)?(c>0&&c<1?'<1':Math.round(c))+'% cloud':'cloud unknown';
+ return nice(stamp.slice(0,10))+' · '+stamp.slice(11,16)+' UTC · '+clouds
+}
+async function showScene(token){
+ const select=$('scene'),from=extended?shiftDay(endDay(),-59):center.from;
+ if(!scenes){
+  select.replaceChildren(new Option('Checking acquisitions…',''));select.disabled=true;
+  $('capture').textContent='Looking for Sentinel-2 scenes over the search point…';
+  const data=await read(pcRoot+'stac/v1/search',{
+   collections:'sentinel-2-l2a',intersects:JSON.stringify({type:'Point',coordinates:[center.lon,center.lat]}),
+   datetime:from+'T00:00:00Z/'+endDay()+'T23:59:59Z',limit:80,sortby:'-properties.datetime',
+   fields:'id,bbox,properties.datetime,properties.eo:cloud_cover'
+  });
+  if(token!==imageRequest)return;
+  scenes=data.features.filter(item=>item.bbox?.length===4&&item.properties?.datetime&&item.id)
+   .sort((a,b)=>b.properties.datetime.localeCompare(a.properties.datetime));
+  select.replaceChildren(...scenes.map((s,i)=>{
+   const label=sceneLabel(s),overlap=scenes.some(other=>other!==s&&sceneLabel(other)===label);
+   return new Option(label+(overlap?' · '+s.id.split('_')[5]:''),i)
+  }));
+ }
+ dateControls();
+ if(!scenes.length){
+  select.replaceChildren(new Option('No scenes available',''));select.disabled=true;
+  $('capture').textContent='No scenes here from '+nice(from)+' through '+nice(endDay())+'. Try a longer range.';
+  return
+ }
+ select.disabled=false;select.selectedIndex=sceneIndex;
+ const item=scenes[sceneIndex],box=item.bbox,date=item.properties.datetime.slice(0,10);
+ const snow=$('snow').checked;
+ const params=snow?'assets=B12&assets=B8A&assets=B03&rescale='+(date<'2022-01-25'?'0,4000':'1000,5000'):'assets=visual';
+ const url=pcRoot+'data/v1/collections/sentinel-2-l2a/items/'+encodeURIComponent(item.id)+'/tiles/WebMercatorQuad/{z}/{x}/{y}@2x.png?'+params;
+ $('capture').textContent=age(date)+' · '+(snow?'20':'10')+' m · '+(extended?'60-day search · ':'')+
+  'Cloud % covers the whole scene. Stripes mark gaps.';
+ imageTiles(url,{tileSize:512,zoomOffset:-1,maxNativeZoom:snow?13:14,maxZoom:17,
+  bounds:[[box[1],box[0]],[box[3],box[2]]],
+  attribution:'Modified Copernicus Sentinel data '+date.slice(0,4)+' · <a href="https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a" target="_blank" rel="noopener">Microsoft Planetary Computer</a>'})
+}
+
+$('weather').ontoggle=()=>{if($('weather').open)loadWeather(center)};
+async function loadWeather(q){
+ const wrap=$('wxData'),note=$('wxNote');
+ wrap.textContent='Loading weather at the search point…';note.textContent='';
+ try{
+  const data=await read('https://api.open-meteo.com/v1/forecast',{
+   latitude:q.lat,longitude:q.lon,daily:'temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum',
+   temperature_unit:'fahrenheit',precipitation_unit:'inch',timezone:'auto',past_days:7,forecast_days:4
+  });
+  if(q!==center)return;
+  const d=data.daily,table=el('table'),labels=['Local date','Low / high °F','Precip. (in)','New snow (in)'];
+  const rows=labels.map(title=>{const row=el('tr');row.append(el('th','',title));table.append(row);return row});
+  const inches=v=>v==null?'—':v===0?'0':v<.01?'<0.01':v.toFixed(2);
+  d.time.forEach((date,i)=>{
+   const lo=d.temperature_2m_min[i],hi=d.temperature_2m_max[i];
+   const temps=lo==null||hi==null?'—':Math.round(lo)+' / '+Math.round(hi);
+   const values=[i===7?'Today':Number(date.slice(5,7))+'/'+Number(date.slice(8)),temps,inches(d.precipitation_sum[i]),inches(d.snowfall_sum[i])];
+   values.forEach((value,j)=>{
+    const cell=el(j===0?'th':'td',i>=7?'forecast':'',value);
+    if(i===7)cell.classList.add('today');
+    if(j===1&&lo!=null&&lo<=32&&hi>32)cell.classList.add('thaw');
+    rows[j].append(cell)
+   })
+  });
+  wrap.replaceChildren(table);wrap.scrollLeft=wrap.scrollWidth;
+  note.append(link('https://open-meteo.com/','Open-Meteo'),' model · '+data.timezone+' · '+ft(data.elevation).toLocaleString('en-US')+' ft. Forecast starts today. Orange marks air temperatures crossing freezing. Precipitation includes snow as liquid equivalent. New snow is daily snowfall. Ground temperature and snow depth can vary by slope.');
+ }catch{if(q===center)wrap.textContent='Weather unavailable. Reopen this panel to retry.'}
+}
+
 function changeLayer(name){
  if(activeLayer===layers[name])return;
- if(activeLayer)viewer.removeLayer(activeLayer);
- activeLayer=layers[name];$('tilesMsg').textContent='';activeLayer.addTo(viewer);
- for(const key in layers)$(key).setAttribute('aria-pressed',String(key===name));
- $('satNote').hidden=name!=='sat';
+ clearImagery();layerUI(name);
+ activeLayer=layers[name];activeLayer.addTo(viewer);
 }
 for(const [name,layer] of Object.entries(layers)){
  $(name).onclick=()=>changeLayer(name);
@@ -1091,6 +1380,7 @@ function fitArea(){
  if(ring&&!$('mapped').hidden)viewer.fitBounds(L.latLng(center.lat,center.lon).toBounds(2*center.r*1000),{padding:[22,22],animate:false})
 }
 function resetMap(q){
+ resetImagery(q);
  viewer.closePopup();visible=[];pins.clearLayers();boundsLayer.clearLayers();
  const point=[q.lat,q.lon];
  if(Math.abs(q.lat)>85){$('mapCaption').textContent='This polar location is outside the map projection.';viewer.setView(point,4);ring=null;return}
@@ -1172,6 +1462,7 @@ function plot(){
 }
 viewer.on('zoomend',plot);
 function showOnMap(o){
+ if(!$('markers').checked)$('markers').click();
  const point=locationOf(o);
  const zoom=o.accuracy>0?Math.min(16,viewer.getBoundsZoom(L.latLng(point).toBounds(2*o.accuracy),false,[40,40])):15;
  viewer.setView(point,zoom,{animate:false});preview([o]);
@@ -1838,5 +2129,9 @@ $('example').onclick=()=>{home();$('start').value='2022-09-01';$('end').value='2
 document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{recent(+b.dataset.days);$('search').requestSubmit()});
 for(const id of ['src','sort','band'])$(id).onchange=render;
 $('search').onsubmit=search;recent(30);$('search').requestSubmit();
+if(location.hash==='#sentinel-2'||location.hash==='#daily'){
+ $(location.hash==='#daily'?'daily':'detail').click();
+ $('mapBox').scrollIntoView({block:'start'})
+}
 </script>
 </html>
